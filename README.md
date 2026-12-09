@@ -54,6 +54,7 @@ Halaman diisi otomatis lewat atribut di `index.html`:
 - **Analisis kode** di `sda-data.js` → `codes["XXXX.XX.XX"]` (`why`, `cek`, `batas`, `note`).
 - **Istilah** di `sda-teks.js` → `glos` (`t` istilah, `a` alias dipisah `|`, `c` kategori, `d` definisi, `x` contoh, `go` id halaman). Kartu istilah otomatis muncul di seluruh situs.
 - **Tanya-jawab** di `sda-teks.js` → `faq[idHalaman]`; **soal** di `quiz`.
+- **Situs pendamping** di `sda-data.js` → `ext` (alamat, daftar halaman topik, dan fungsi `code` yang memilih halaman topik untuk tiap pos tarif). Kotaknya dipasang dengan `data-ext="batubara|sawit|besi|all"` (tambah `data-compact` untuk versi satu baris); tautan di kartu kode dibuat otomatis.
 - Setelah mengubah file JS/CSS, naikkan angka `?v=` di `index.html` agar browser tidak memakai versi lama dari cache.
 
 ## Melihat secara lokal & menayangkan
@@ -72,6 +73,12 @@ Materi ini edukasi umum, bukan nasihat atau penetapan resmi, dan disajikan apa a
 - Uraian pos tarif dan ringkasan Catatan Penjelasan WCO adalah parafrase untuk awam; cocokkan dengan BTKI 2022 resmi (PMK 26/2022) dan teks WCO.
 - Tidak membahas tarif bea keluar, harga referensi, dan besaran pungutan BPDP.
 - Tidak memuat rancangan peraturan atau bahan rapat internal. Bila PP 24/2026 atau Permendag 15–17/2026 diubah, isi situs perlu diperbarui.
+
+## Situs pendamping
+
+- Batubara: [okiprakasa.github.io/batubara](https://okiprakasa.github.io/batubara/)
+- Kelapa sawit (CPO dan turunannya): [okiprakasa.github.io/cpo](https://okiprakasa.github.io/cpo/)
+- Paduan besi (ferro-alloy): [okiprakasa.github.io/paduan-besi](https://okiprakasa.github.io/paduan-besi/)
 
 ## Sumber utama
 

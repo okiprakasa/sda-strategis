@@ -244,6 +244,22 @@
     return `<div class="kc-lamp"><p class="kc-l">Tercantum di lampiran</p>${rs.map((r) => `<div class="kc-lrow ${KC[r.k]}"><a href="#${REG_OF[r.k]}">${S.regs[REG_OF[r.k]].short}${r.lamp ? " Lampiran " + r.lamp : ""} no. ${r.no}</a><span>${r.ex ? '<span class="ex">ex</span> ' : ""}${esc(r.u)}</span><span class="kc-dok">${r.dok.map(DOK).join(" ")}${r.pe ? `<span class="small muted">Jenis PE: ${esc(r.pe[0])}; atau ${esc(r.pe[1])}. Satuan: ${r.sat}</span>` : ""}</span></div>`).join("")}</div>`;
   }
 
+  /* tautan ke situs pendamping */
+  const extPage = (k, id) => { const E = S.ext[k], p = E.pages.find((x) => x[0] === id); return { href: E.url + "#" + id, label: p ? p[1] : id }; };
+  function extLink(k, code) {
+    const E = S.ext && S.ext[k]; if (!E) return "";
+    const p = extPage(k, E.code(code));
+    return ` · <a class="ext-a" href="${p.href}" target="_blank" rel="noopener">Pendalaman: ${esc(p.label)} di ${esc(E.name)} ↗</a>`;
+  }
+  function extBox(k, compact) {
+    const E = S.ext && S.ext[k]; if (!E) return "";
+    const host = E.url.replace(/^https?:\/\//, "").replace(/\/$/, "");
+    return `<aside class="ext-box ${KC[k]}${compact ? " compact" : ""}" aria-label="Situs pendamping ${esc(E.name)}">
+      <p class="ext-h"><span class="ext-tag">Pendalaman</span> <a href="${E.url}" target="_blank" rel="noopener"><b>${esc(E.name)} ↗</b> <span class="mono">${host.replace("/", "/<wbr>")}</span></a></p>
+      ${compact ? "" : `<p class="ext-about">Situs pendamping yang membahas ${esc(E.about)}.</p><div class="ext-chips">${E.pages.map(([id, l]) => `<a class="ext-chip" href="${E.url}#${id}" target="_blank" rel="noopener">${esc(l)}</a>`).join("")}</div>`}
+    </aside>`;
+  }
+
   function codeCard(code) {
     const I = IX[code]; if (!I) return `<p class="muted">Kode ${esc(code)} tidak ada dalam data situs ini.</p>`;
     const C = S.codes[code] || {}, ch = S.chapters[I.bab], k = ch.kom, st = status(code);
@@ -259,7 +275,7 @@
       ${C.cek ? `<p class="kc-l">Yang perlu dibuktikan (uji/dokumen)</p><ul class="kc-cek">${C.cek.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}
       ${C.batas && C.batas.length ? `<p class="kc-l">Barang mirip yang masuk kode lain</p><div class="table-wrap plain"><table class="simple-table"><thead><tr><th>Bila barangnya…</th><th>Kode</th><th>Alasan</th></tr></thead><tbody>${C.batas.map(([a, b, c]) => `<tr><td>${esc(a)}</td><td class="mono nowrap">${esc(b)}</td><td>${esc(c)}</td></tr>`).join("")}</tbody></table></div>` : ""}
       ${C.note ? `<div class="callout kc-note"><b>Catatan penyusun.</b> ${esc(C.note)}</div>` : ""}
-      <p class="kc-links small"><a href="#${S.kom[k].page}">Bab ${I.bab} di situs ini</a> · <a href="${wcoSec(ch.sec)}" target="_blank" rel="noopener">Bagian ${ch.sec} di WCO Trade Tools ↗</a></p>
+      <p class="kc-links small"><a href="#${S.kom[k].page}">Bab ${I.bab} di situs ini</a> · <a href="${wcoSec(ch.sec)}" target="_blank" rel="noopener">Bagian ${ch.sec} di WCO Trade Tools ↗</a>${extLink(k, code)}</p>
     </article>`;
   }
 
@@ -273,6 +289,7 @@
     $$("[data-tree]", scope).forEach((el) => { el.innerHTML = treeHTML(el.dataset.tree); });
     $$("[data-rows]", scope).forEach((el) => { el.innerHTML = rowsTable(el.dataset.rows); });
     $$("[data-cards]", scope).forEach((el) => { el.innerHTML = cardsFor(el.dataset.cards); });
+    $$("[data-ext]", scope).forEach((el) => { el.innerHTML = el.dataset.ext === "all" ? ["batubara", "sawit", "besi"].map((k) => extBox(k, true)).join("") : extBox(el.dataset.ext, el.hasAttribute("data-compact")); });
     $$("[data-card]", scope).forEach((el) => { el.innerHTML = codeCard(el.dataset.card); });
     $$("[data-examples]", scope).forEach((el) => {
       const ex = S.examples[el.dataset.examples] || [];
@@ -782,6 +799,133 @@
   document.addEventListener("click", (e) => { if (!e.target.closest(".search")) gOut.hidden = true; });
   document.addEventListener("keydown", (e) => {
     if (e.key === "/" && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) { e.preventDefault(); gIn.focus(); gIn.select(); }
+  });
+
+  /* =========================================================
+     bagan alir berwarna: panah bergradasi + animasi saat disorot
+     ========================================================= */
+  const FLOWC = 8;
+  let flowUid = 0;
+  const fcol = (i) => `--f${(i % FLOWC) + 1}`;
+  // satu panah SVG: garis bergradasi dari warna asal (ca) ke warna tujuan (cb)
+  function edgeSVG(id, x1, y1, x2, y2, ca, cb, attrs = "") {
+    const my = (y1 + y2) / 2;
+    const d = x1 === x2 ? `M${x1},${y1} L${x2},${y2}` : `M${x1},${y1} C${x1},${my} ${x2},${my} ${x2},${y2}`;
+    return `<linearGradient id="${id}g" gradientUnits="userSpaceOnUse" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"><stop offset="0" style="stop-color:var(${ca})"/><stop offset="1" style="stop-color:var(${cb})"/></linearGradient>`
+      + `<marker id="${id}m" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0,0 L10,5 L0,10 z" style="fill:var(${cb})"/></marker>`
+      + `<path class="fl-edge" ${attrs} d="${d}" stroke="url(#${id}g)" marker-end="url(#${id}m)"/>`;
+  }
+
+  /* ---- langkah alur (ol.flow-steps) ---- */
+  $$("ol.flow-steps").forEach((ol) => {
+    const steps = [...ol.children];
+    if (steps.length < 2) return;
+    const fid = "fl" + ++flowUid;
+    const H = 40;
+    steps.forEach((li, i) => {
+      li.classList.add("fl-step");
+      li.style.setProperty("--sc", `var(${fcol(i)})`);
+      li.tabIndex = 0;
+      li.dataset.i = i;
+    });
+    steps.slice(0, -1).forEach((li, i) => {
+      const a = document.createElement("li");
+      a.className = "fl-arrow";
+      a.dataset.a = i;
+      a.setAttribute("aria-hidden", "true");
+      a.innerHTML = `<svg viewBox="0 0 30 ${H}" width="30" height="${H}">${edgeSVG(`${fid}-${i}`, 15, 1, 15, H - 4, fcol(i), fcol(i + 1))}</svg>`;
+      li.after(a);
+    });
+    const arrows = $$(".fl-arrow", ol);
+    const DEF = "Arahkan kursor (atau ketuk) ke sebuah langkah untuk melihat alurnya.";
+    const hint = document.createElement("p");
+    hint.className = "fl-hint no-term";
+    hint.setAttribute("aria-live", "polite");
+    hint.textContent = DEF;
+    ol.before(hint);
+    const title = (i) => esc(($("b", steps[i]) || steps[i]).textContent.trim().replace(/\s+/g, " "));
+    const tag = (i) => `<b style="color:var(${fcol(i)})">${i + 1}. ${title(i)}</b>`;
+    function set(cur, edge) {
+      const on = cur != null || edge != null;
+      ol.classList.toggle("hl", on);
+      steps.forEach((s, j) => {
+        s.classList.toggle("cur", j === cur);
+        s.classList.toggle("up", on && (cur != null ? j === cur - 1 : j === edge));
+        s.classList.toggle("down", on && (cur != null ? j === cur + 1 : j === edge + 1));
+      });
+      arrows.forEach((a) => { const k = +a.dataset.a; a.classList.toggle("on", cur != null ? k === cur - 1 || k === cur : k === edge); });
+      hint.classList.toggle("on", on);
+      if (!on) { hint.textContent = DEF; hint.style.removeProperty("--sc"); return; }
+      if (edge != null) { hint.style.setProperty("--sc", `var(${fcol(edge + 1)})`); hint.innerHTML = `${tag(edge)} <span class="fl-to">→</span> ${tag(edge + 1)}`; return; }
+      hint.style.setProperty("--sc", `var(${fcol(cur)})`);
+      hint.innerHTML = `${tag(cur)}<span class="fl-sep"> · </span>`
+        + (cur > 0 ? `← dari: ${title(cur - 1)}` : "titik awal")
+        + `<span class="fl-sep"> · </span>`
+        + (cur < steps.length - 1 ? `→ berikutnya: ${title(cur + 1)}` : "langkah terakhir");
+    }
+    ol.addEventListener("mouseover", (e) => {
+      const s = e.target.closest(".fl-step"), a = e.target.closest(".fl-arrow");
+      if (s && s.parentNode === ol) set(+s.dataset.i, null);
+      else if (a && a.parentNode === ol) set(null, +a.dataset.a);
+    });
+    ol.addEventListener("mouseleave", () => set(null, null));
+    ol.addEventListener("focusin", (e) => { const s = e.target.closest(".fl-step"); if (s && s.parentNode === ol) set(+s.dataset.i, null); });
+    ol.addEventListener("focusout", (e) => { if (!ol.contains(e.relatedTarget)) set(null, null); });
+  });
+
+  /* ---- peta besar: PP 24 → Permendag → Bab → PEB ---- */
+  const boxKey = (el) => (el.className.match(/\bk-(bb|sw|fe)\b/) || [])[1] || "";
+  $$(".peta").forEach((peta) => {
+    const pid = "pt" + ++flowUid;
+    const links = $$(".peta-arrow", peta).map((old) => {
+      const d = document.createElement("div");
+      d.className = "peta-link";
+      d.setAttribute("aria-hidden", "true");
+      old.replaceWith(d);
+      return d;
+    });
+    const ports = (el) => (el.classList.contains("peta-lv") ? [...el.children] : [el]);
+    function draw() {
+      if (!peta.offsetWidth) return;
+      links.forEach((ln, li) => {
+        const W = ln.offsetWidth, H = ln.offsetHeight, L = ln.getBoundingClientRect().left;
+        const up = ports(ln.previousElementSibling), dn = ports(ln.nextElementSibling);
+        const cx = (el) => { const r = el.getBoundingClientRect(); return Math.round(r.left - L + r.width / 2); };
+        const stacked = (arr) => arr.length > 1 && Math.abs(cx(arr[0]) - cx(arr[1])) < 4;
+        let out = "";
+        const pairs = [];
+        if (stacked(up) || stacked(dn)) {
+          // layar sempit: satu kolom, cukup satu panah di tengah
+          pairs.push([W / 2, W / 2, up[up.length - 1], dn[0], ""]);
+        } else {
+          const off = (n, j) => (j - (n - 1) / 2) * 34; // titik pangkal/ujung dibuat sedikit renggang
+          if (up.length === 1) dn.forEach((d, j) => pairs.push([cx(up[0]) + (dn.length > 1 ? off(dn.length, j) : 0), cx(d), up[0], d, boxKey(d)]));
+          else if (dn.length === 1) up.forEach((u, j) => pairs.push([cx(u), cx(dn[0]) + off(up.length, j), u, dn[0], boxKey(u)]));
+          else dn.forEach((d) => { const u = up.find((x) => boxKey(x) === boxKey(d)); if (u) pairs.push([cx(u), cx(d), u, d, boxKey(d)]); });
+        }
+        pairs.forEach(([x1, x2, a, b, k], j) => {
+          const ca = boxKey(a) ? `--k-${boxKey(a)}` : "--fl-top";
+          const cb = boxKey(b) ? `--k-${boxKey(b)}` : "--fl-top";
+          out += edgeSVG(`${pid}-${li}-${j}`, x1, 2, x2, H - 5, ca, cb, `data-k="${k}"`);
+        });
+        ln.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${out}</svg>`;
+      });
+      set(curKey);
+    }
+    let curKey = null;
+    function set(k) {
+      curKey = k;
+      const all = k === "*";
+      peta.classList.toggle("hl", !!k && !all);
+      $$(".peta-box", peta).forEach((b) => b.classList.toggle("on", !!k && (all || boxKey(b) === k || !boxKey(b))));
+      $$(".fl-edge", peta).forEach((p) => p.classList.toggle("on", !!k && (all || p.dataset.k === k || !p.dataset.k)));
+    }
+    peta.addEventListener("mouseover", (e) => { const b = e.target.closest(".peta-box"); if (b) set(boxKey(b) || "*"); });
+    peta.addEventListener("mouseleave", () => set(null));
+    peta.addEventListener("focusin", (e) => { const b = e.target.closest(".peta-box"); if (b) set(boxKey(b) || "*"); });
+    peta.addEventListener("focusout", (e) => { if (!peta.contains(e.relatedTarget)) set(null); });
+    if (window.ResizeObserver) new ResizeObserver(draw).observe(peta); else addEventListener("resize", draw);
+    document.addEventListener("pagechange", () => requestAnimationFrame(draw));
   });
 
   /* ---------- mulai ---------- */

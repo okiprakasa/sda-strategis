@@ -423,4 +423,26 @@
     sawit: [["CPO curah di kapal tanker", "1511.10.00", "Refinery di India, Tiongkok"], ["RBD palm oil", "1511.90.20", "Industri pangan"], ["Minyak goreng jeriken 18 L", "1511.90.36", "Pasar eceran"], ["Super olein curah IV 60–62", "1511.90.39", "Minyak goreng"], ["Jelantah dari restoran", "1518.00.xx", "Bahan baku biodiesel/SAF"], ["POME oil dari kolam limbah PKS", "ex 2306.60.90 / ex 2306.90.90 (lampiran)", "Bahan baku biofuel"]],
     besi: [["Feronikel shot/ingot Ni 18–25 %", "7202.60.00", "Baja tahan karat"], ["Nickel pig iron (NPI) Ni 8–12 %", "7202.60.00 / 7201.50.00 (lihat analisis)", "Baja tahan karat"], ["Silikomangan (SiMn)", "7202.30.00", "Deoksidan baja"], ["High-carbon ferromanganese", "7202.11.00", "Pembuatan baja"]]
   };
+
+  /* situs pendamping (pendalaman per komoditas) */
+  S.ext = {
+    batubara: {
+      url: "https://okiprakasa.github.io/batubara/", name: "Peta Produk Batubara",
+      about: "pembentukan dan peringkat batu bara, mutu dan uji laboratorium, sampling, konversi basis, produk hilir, dan kode HS Bab 27",
+      pages: [["pembentukan", "Pembentukan & peringkat"], ["mutu", "Komponen & mutu"], ["jenis", "Termal vs metalurgi"], ["subpos", "Kalkulator subpos 27.01"], ["konversi", "Konversi basis & satuan"], ["sampling", "Sampling batubara"], ["ujilab", "Uji laboratorium"], ["kamus", "Kamus HS"]],
+      code: (c) => (c === "2701.12.10" ? "jenis" : c.startsWith("2701") ? "subpos" : "pembentukan")
+    },
+    sawit: {
+      url: "https://okiprakasa.github.io/cpo/", name: "Peta Produk Sawit",
+      about: "buah dan CPO, pabrik kelapa sawit, refinery, olein dan RBDPO, minyak residu PKS, produk turunan, dan kode HS",
+      pages: [["bahan", "Mengenal buah & CPO"], ["pks", "Di pabrik kelapa sawit"], ["pabrikref", "Di refinery"], ["mentah", "Mentah vs dimurnikan"], ["olahan", "Olein & RBDPO"], ["residu", "Minyak residu PKS"], ["ujilab", "Uji laboratorium"], ["kamus", "Kamus HS"]],
+      code: (c) => (c === "1511.10.00" ? "mentah" : c.startsWith("1511") ? "olahan" : c.startsWith("2306") ? "residu" : "kamus")
+    },
+    besi: {
+      url: "https://okiprakasa.github.io/paduan-besi/", name: "Peta Paduan Besi",
+      about: "apa itu paduan fero, cara membuatnya, pohon industri, NPI vs feronikel, kasus sulit, uji laboratorium, dan kode HS Bab 72",
+      pages: [["apa", "Apa itu paduan fero"], ["pembuatan", "Cara membuat"], ["penentu", "Penentu pos/subpos 72.02"], ["nikel", "Nikel: NPI vs feronikel"], ["batas", "Kasus sulit & batas pos"], ["ujilab", "Uji laboratorium"], ["kamus", "Kamus HS"]],
+      code: (c) => (c === "7202.60.00" ? "nikel" : "penentu")
+    }
+  };
 })();

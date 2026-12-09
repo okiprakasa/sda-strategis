@@ -683,12 +683,19 @@
     fillRows(); calc();
   })();
 
-  /* ---------- lapisan kartu melayang ---------- */
+  /* ---------- lapisan kartu melayang (bertingkat) ----------
+     Istilah atau kode di dalam kartu bisa disorot/ketuk lagi untuk membuka kartu
+     berikutnya di atasnya. Kartu yang diklik "disematkan" (tidak hilang saat kursor pergi).
+     ← menutup kartu teratas, ✕ menutup semua, Esc menutup satu per satu. */
   const layer = document.createElement("div");
   layer.className = "tip-layer"; layer.id = "tipLayer";
   document.body.appendChild(layer);
-  let tipFor = null, pinned = false, hideT = 0, showT = 0, stack = [];
+  const stack = []; // { el, kind, key, anchor, pinned, title }
+  let hideT = 0, showT = 0;
   const GL = {}; S.glos.forEach((g) => { GL[g.t] = g; });
+  const narrow = () => matchMedia("(max-width: 640px), (pointer: coarse)").matches;
+  const keyOf = (el) => (el.dataset.code ? ["code", el.dataset.code] : ["term", el.dataset.term]);
+  const levelOf = (node) => { const c = node.closest(".tip"); return c ? +c.dataset.level + 1 : 0; };
   function tipBody(kind, key) {
     if (kind === "term") {
       const g = GL[key];
@@ -697,55 +704,124 @@
     const I = IX[key], rs = rowsOf(key), st = status(key);
     return { k: `Pos tarif BTKI 2022 · Bab ${I.bab}`, t: key, a: "", b: `<p>${esc(I.id)}</p><p class="tip-x" lang="en">${esc(I.en)}</p><div class="tip-hs"><span class="tip-hs-l">Status di Permendag 15–17/2026</span>${badge(st)}${rs.map((r) => `<span class="small">${S.regs[REG_OF[r.k]].short}${r.lamp ? " L." + r.lamp : ""} no. ${r.no}: ${esc(r.u.length > 90 ? r.u.slice(0, 88) + "…" : r.u)} ${r.dok.map(DOK).join(" ")}</span>`).join("")}</div>`, act: S.codes[key] ? `<a class="btn small" href="#kode/${key}">Buka kartu kode</a>` : "" };
   }
-  function drawTip(kind, key, anchor) {
-    const T = tipBody(kind, key);
-    layer.innerHTML = `<div class="tip${pinned ? " pinned" : ""}" role="dialog" aria-label="${esc(T.t)}"><div class="tip-head">${stack.length ? `<button type="button" class="tip-back" aria-label="Kembali">←</button>` : ""}<div class="tip-titles"><span class="tip-kind">${esc(T.k)}</span><span class="tip-title">${esc(T.t)}</span>${T.a ? `<span class="tip-alias">${esc(T.a)}</span>` : ""}</div><button type="button" class="tip-x-btn" aria-label="Tutup">✕</button></div><div class="tip-body">${T.b}</div>${T.act ? `<div class="tip-actions">${T.act}</div>` : ""}</div>`;
-    const tip = $(".tip", layer);
-    termify($(".tip-body", tip), true);
-    const sheet = innerWidth < 640 && pinned;
-    layer.classList.toggle("sheet", sheet);
-    if (!sheet && anchor) {
-      const r = anchor.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
-      let x = Math.min(Math.max(8, r.left), innerWidth - w - 8);
-      let y = r.bottom + 8; if (y + h > innerHeight - 8 && r.top - h - 8 > 8) y = r.top - h - 8;
-      tip.style.left = x + "px"; tip.style.top = Math.max(8, y) + "px";
+  function place(t) {
+    const el = t.el;
+    if (layer.classList.contains("sheet")) { el.style.left = el.style.top = ""; return; }
+    const a = t.anchor && t.anchor.isConnected ? t.anchor.getBoundingClientRect() : null;
+    const w = el.offsetWidth, h = el.offsetHeight;
+    let x = (innerWidth - w) / 2, y = Math.max(8, (innerHeight - h) / 3);
+    if (a) {
+      x = Math.min(Math.max(8, a.left - 16), innerWidth - w - 8);
+      y = a.bottom + 8;
+      if (y + h > innerHeight - 8 && a.top - h - 8 > 8) y = a.top - h - 8;
+      if (y + h > innerHeight - 8) y = Math.max(8, innerHeight - h - 8);
     }
-    tipFor = { kind, key, anchor };
+    el.style.left = x + "px"; el.style.top = y + "px";
   }
-  function openTip(el, pin) {
-    const kind = el.dataset.code ? "code" : "term", key = el.dataset.code || el.dataset.term;
-    if (el.closest(".tip")) { stack.push(tipFor); pinned = true; drawTip(kind, key, tipFor.anchor); return; }
-    stack = []; pinned = !!pin;
-    $$(".term-open").forEach((x) => x.classList.remove("term-open")); el.classList.add("term-open");
-    drawTip(kind, key, el);
+  function openTip(anchor, level, pin) {
+    const [kind, key] = keyOf(anchor);
+    if (kind === "term" ? !GL[key] : !IX[key]) return null;
+    closeFrom(level);
+    const T = tipBody(kind, key);
+    const parent = stack[level - 1];
+    const el = document.createElement("div");
+    el.className = "tip" + (pin ? " pinned" : "");
+    el.dataset.level = level;
+    el.style.zIndex = 1000 + level;
+    el.setAttribute("role", "dialog");
+    el.setAttribute("aria-label", T.t);
+    el.innerHTML = `<div class="tip-head">${level ? `<button type="button" class="tip-back" aria-label="Kembali ke ${esc(parent ? parent.title : "kartu sebelumnya")}">←</button>` : ""}<div class="tip-titles">${level && parent ? `<span class="tip-trail">dari: ${esc(parent.title)}</span>` : ""}<span class="tip-kind">${esc(T.k)}</span><span class="tip-title">${esc(T.t)}</span>${T.a ? `<span class="tip-alias">${esc(T.a)}</span>` : ""}</div><button type="button" class="tip-x-btn" aria-label="Tutup semua kartu">✕</button></div><div class="tip-body">${T.b}</div>${T.act ? `<div class="tip-actions">${T.act}</div>` : ""}`;
+    // tandai istilah di dalam kartu sebelum dipasang (penanda biasa melewati lapisan kartu),
+    // kecuali istilah/kode kartu ini sendiri dan kartu-kartu di bawahnya
+    const body = $(".tip-body", el);
+    termify(body, true);
+    const own = new Set(stack.slice(0, level).map((t) => t.kind + ":" + t.key).concat(kind + ":" + key));
+    $$(".term", body).forEach((sp) => { const [k2, v2] = keyOf(sp); if (own.has(k2 + ":" + v2)) sp.replaceWith(document.createTextNode(sp.textContent)); });
+    layer.classList.toggle("sheet", narrow());
+    layer.appendChild(el);
+    const t = { el, kind, key, anchor, pinned: !!pin, title: T.t };
+    stack[level] = t;
+    if (pin) for (let i = 0; i < level; i++) pinTip(i);
+    if (anchor.classList) anchor.classList.add("term-open");
+    place(t);
+    return t;
   }
-  function closeTip() { layer.innerHTML = ""; layer.classList.remove("sheet"); tipFor = null; pinned = false; stack = []; $$(".term-open").forEach((x) => x.classList.remove("term-open")); }
+  function pinTip(i) { const t = stack[i]; if (t && !t.pinned) { t.pinned = true; t.el.classList.add("pinned"); } }
+  function closeFrom(level) {
+    for (let i = stack.length - 1; i >= level; i--) {
+      const t = stack[i]; if (!t) continue;
+      if (t.anchor && t.anchor.classList) t.anchor.classList.remove("term-open");
+      layer.removeChild(t.el);
+    }
+    stack.length = Math.min(stack.length, Math.max(0, level));
+    if (!stack.length) layer.classList.remove("sheet");
+  }
+  const closeTip = () => closeFrom(0);
+  // kursor pergi dari semua kartu & istilah: tutup kartu yang tidak disematkan
+  function laterHide() {
+    clearTimeout(hideT);
+    hideT = setTimeout(() => { const i = stack.findIndex((t) => !t.pinned); if (i >= 0) closeFrom(i); }, 300);
+  }
   const fine = matchMedia("(hover: hover) and (pointer: fine)").matches;
   if (fine) {
     document.addEventListener("mouseover", (e) => {
-      const t = e.target.closest && e.target.closest(".term");
-      if (t && !t.closest(".tip")) { clearTimeout(hideT); if (pinned) return; clearTimeout(showT); showT = setTimeout(() => openTip(t, false), 160); return; }
-      if (e.target.closest && e.target.closest(".tip")) clearTimeout(hideT);
+      if (!e.target.closest) return;
+      const term = e.target.closest(".term");
+      if (term || e.target.closest(".tip")) clearTimeout(hideT);
+      if (!term) return;
+      const lvl = levelOf(term), cur = stack[lvl];
+      if (cur && cur.anchor === term) return;
+      if (cur && cur.pinned && !lvl) return; // kartu utama yang disematkan tidak diganti hanya karena disorot
+      clearTimeout(showT);
+      showT = setTimeout(() => openTip(term, lvl, false), lvl ? 220 : 160);
     });
     document.addEventListener("mouseout", (e) => {
-      const t = e.target.closest && (e.target.closest(".term") || e.target.closest(".tip"));
-      if (!t) return; clearTimeout(showT);
-      if (!pinned) { clearTimeout(hideT); hideT = setTimeout(closeTip, 260); }
+      if (!e.target.closest) return;
+      const from = e.target.closest(".term") || e.target.closest(".tip");
+      if (!from) return;
+      if (e.target.closest(".term")) clearTimeout(showT);
+      const to = e.relatedTarget;
+      if (to && to.closest && (to.closest(".tip") || to.closest(".term"))) return;
+      laterHide();
     });
   }
   document.addEventListener("click", (e) => {
+    const tip = e.target.closest(".tip");
     if (e.target.closest(".tip-x-btn")) { closeTip(); return; }
-    if (e.target.closest(".tip-back")) { const p = stack.pop(); if (p) drawTip(p.kind, p.key, p.anchor); return; }
-    const t = e.target.closest(".term");
-    if (t) { e.preventDefault(); if (tipFor && pinned && tipFor.anchor === t) closeTip(); else openTip(t, true); return; }
-    if (e.target.closest(".tip a")) { closeTip(); return; }
-    if (!e.target.closest(".tip")) closeTip();
+    if (e.target.closest(".tip-back")) { closeFrom(+tip.dataset.level); return; }
+    const term = e.target.closest(".term");
+    if (term) {
+      e.preventDefault(); clearTimeout(showT);
+      const lvl = levelOf(term), cur = stack[lvl];
+      if (cur && cur.anchor === term) { if (cur.pinned) closeFrom(lvl); else for (let i = 0; i <= lvl; i++) pinTip(i); return; }
+      openTip(term, lvl, true);
+      return;
+    }
+    if (tip) {
+      if (e.target.closest("a")) { closeTip(); return; }
+      const lvl = +tip.dataset.level; for (let i = 0; i <= lvl; i++) pinTip(i);
+      return;
+    }
+    if (stack.length) closeTip();
   });
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && tipFor) { closeTip(); return; }
-    if ((e.key === "Enter" || e.key === " ") && e.target.classList && e.target.classList.contains("term")) { e.preventDefault(); openTip(e.target, true); }
+    if (e.key === "Escape" && stack.length) {
+      e.preventDefault();
+      const top = stack.length - 1, back = stack[top].anchor;
+      closeFrom(top);
+      if (back && back.isConnected && back.closest(".tip")) back.focus({ preventScroll: true });
+      return;
+    }
+    if ((e.key === "Enter" || e.key === " ") && e.target.classList && e.target.classList.contains("term")) {
+      e.preventDefault();
+      const t = openTip(e.target, levelOf(e.target), true);
+      const f = t && $(".term, .tip-x-btn", t.el); if (f) f.focus({ preventScroll: true });
+    }
   });
-  addEventListener("scroll", () => { if (tipFor && !layer.classList.contains("sheet")) closeTip(); }, { passive: true });
+  // halaman digulir: kartu yang menempel pada istilah ikut ditutup (kecuali mode lembar bawah)
+  addEventListener("scroll", () => { if (stack.length && !layer.classList.contains("sheet")) closeTip(); }, { passive: true });
+  addEventListener("resize", () => stack.forEach(place));
+  document.addEventListener("pagechange", closeTip);
 
   /* =========================================================
      12. pencarian global

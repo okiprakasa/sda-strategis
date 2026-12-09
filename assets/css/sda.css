@@ -290,3 +290,13 @@ b.yes { color: var(--st-in); } b.no { color: var(--bad); }
 .ext-row .ext-h { display: grid; gap: 4px; justify-items: start; }
 .ext-row .ext-h a { display: grid; gap: 2px; }
 .ext-row .ext-h .mono { margin-left: 0; font-size: .74rem; }
+
+/* ---------- kartu istilah bertingkat ---------- */
+.tip-trail { font-size: .7rem; color: var(--muted); margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tip-trail::before { content: "↳ "; }
+.tip[data-level]:not([data-level="0"]) { box-shadow: 0 14px 38px rgba(0,0,0,.2), 0 2px 6px rgba(0,0,0,.08); border-top: 3px solid var(--accent); }
+.tip .tip-body .term { cursor: help; }
+.tip-layer.sheet .tip[data-level="1"] { max-height: 66vh; }
+.tip-layer.sheet .tip[data-level="2"] { max-height: 60vh; }
+.tip-layer.sheet .tip[data-level="3"] { max-height: 54vh; }
+.tip-layer.sheet .tip:not(:last-child) { filter: brightness(.94); }

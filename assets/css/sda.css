@@ -300,3 +300,13 @@ b.yes { color: var(--st-in); } b.no { color: var(--bad); }
 .tip-layer.sheet .tip[data-level="2"] { max-height: 60vh; }
 .tip-layer.sheet .tip[data-level="3"] { max-height: 54vh; }
 .tip-layer.sheet .tip:not(:last-child) { filter: brightness(.94); }
+
+/* ---------- unduh naskah peraturan ---------- */
+.dl-row { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.dl-pdf { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 4px; border: 1px solid color-mix(in srgb, var(--kc, var(--accent)) 45%, var(--line)); border-radius: 999px; background: color-mix(in srgb, var(--kc, var(--accent)) 8%, var(--surface)); font-weight: 600; font-size: .85rem; text-decoration: none; white-space: nowrap; }
+.dl-pdf:hover, .dl-pdf:focus-visible { background: color-mix(in srgb, var(--kc, var(--accent)) 16%, var(--surface)); }
+.dl-ic { font: 700 .62rem/1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .04em; padding: 4px 5px; border-radius: 999px; background: #c0392b; color: #fff; }
+.dl-meta { color: var(--muted); font-size: .8rem; white-space: nowrap; }
+.dl-src { font-size: .82rem; white-space: nowrap; }
+.cmp-table .dl-row { margin-top: 4px; }
+.dl-note { font-size: .88rem; color: var(--muted); border-left: 3px solid var(--line); padding: 2px 0 2px 12px; }

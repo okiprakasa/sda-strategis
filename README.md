@@ -35,6 +35,7 @@ assets/js/sda-data.js    ← data: komoditas, peraturan, pohon HS (Bab 15/23/27/
 assets/js/sda-teks.js    ← glosarium, tanya-jawab per halaman, bank soal latihan
 assets/js/sda-app.js     ← menu, router, pencarian, kartu istilah, penampil data, kamus, tabel, alat bantu, kuis
 assets/js/dokumen.js     ← remah roti, daftar isi halaman, tautan subjudul, lipatan bagian
+unduh/                   ← naskah PDF Permendag 15, 16, 17 Tahun 2026 (salinan berkas JDIH Kemendag)
 ```
 
 Halaman diisi otomatis lewat atribut di `index.html`:
@@ -67,6 +68,8 @@ Buka `index.html` di browser, atau jalankan `python3 -m http.server` lalu buka `
 
 Materi ini edukasi umum, bukan nasihat atau penetapan resmi, dan disajikan apa adanya tanpa jaminan. Penggunaan isinya menjadi tanggung jawab masing-masing pengguna. Ketentuan lengkap ada di halaman **Ketentuan & penafian** (`#ketentuan`).
 
+Pengecualian: naskah PDF di folder `unduh/` adalah peraturan perundang-undangan, yang tidak dilindungi hak cipta (UU 28/2014 Pasal 42 huruf b), dan bebas diunduh serta disebarluaskan.
+
 ## Batasan
 
 - Bukan penetapan klasifikasi resmi; penetapan klasifikasi adalah kewenangan DJBC.
@@ -83,8 +86,19 @@ Materi ini edukasi umum, bukan nasihat atau penetapan resmi, dan disajikan apa a
 ## Sumber utama
 
 - PP 24/2026 tentang Tata Kelola Ekspor Komoditas Sumber Daya Alam Strategis.
-- Permendag 15, 16, dan 17 Tahun 2026 (batubara, kelapa sawit, paduan besi).
+- Permendag 15, 16, dan 17 Tahun 2026 (batubara, kelapa sawit, paduan besi), BN 2026 No. 347, 348, 349. Naskahnya ada di `unduh/`.
 - BTKI 2022 (PMK 26/2022): uraian pos tarif dan Catatan Bab 15, 23, 27, 72.
 - WCO, HS 2022 & Explanatory Notes — [wcotradetools.org](https://www.wcotradetools.org/en/harmonized-system).
 - ASEAN, Supplementary Explanatory Notes (SEN) AHTN 2022.
 - ASTM D388 (peringkat batu bara), ASTM D3180 / ISO 17246 (basis analisis).
+
+
+## Naskah peraturan (`unduh/`)
+
+| Berkas | Berita Negara | Halaman JDIH |
+|---|---|---|
+| `permendag-15-2026-batubara.pdf` | 2026 No. 347 | [JDIH Kemendag](https://jdih.kemendag.go.id/peraturan/peraturan-menteri-perdagangan-nomor-15-tahun-2026-tentang-kebijakan-dan-pengaturan-ekspor-komoditas-sumber-daya-alam-strategis-batubara) |
+| `permendag-16-2026-kelapa-sawit.pdf` | 2026 No. 348 | [JDIH Kemendag](https://jdih.kemendag.go.id/peraturan/peraturan-menteri-perdagangan-republik-indonesia-nomor-16-tahun-2026-tentang-kebijakan-dan-pengaturan-ekspor-komoditas-sumber-daya-alam-strategis-kelapa-sawit-1) |
+| `permendag-17-2026-paduan-besi.pdf` | 2026 No. 349 | [JDIH Kemendag](https://jdih.kemendag.go.id/peraturan/peraturan-menteri-perdagangan-nomor-17-tahun-2026-tentang-kebijakan-dan-pengaturan-ekspor-komoditas-sumber-daya-alam-strategis-paduan-besi) |
+
+Ketiganya identik byte demi byte dengan unduhan JDIH (dicek SHA-256, Desember 2026). Kata "RANCANGAN" di halaman pertama dan kolom pengundangan yang kosong adalah bawaan berkas JDIH. Bila peraturan diubah atau dicabut, ganti berkasnya dan perbarui tautan di `index.html` (halaman `pmd15`–`pmd17`, `banding`, `sumber`).
